@@ -82,6 +82,43 @@ class TestSVD:
         assert_allclose_to_factominer(np.abs(F), np.abs(P))
 
 
+class TestZeroWeights:
+    """Zero row/column weights are permitted (PCA's input validation only requires
+    finite, non-negative weights), so the unscaled U/V must stay finite wherever a
+    weight is zero. The row-weight path already guards this; the column-weight
+    path must behave the same way."""
+
+    X = np.random.default_rng(0).random((20, 5))
+
+    def test_zero_row_weights(self):
+        row_weights = np.ones(20)
+        row_weights[3] = 0.0
+        result = svd.compute_svd(
+            X=self.X,
+            n_components=2,
+            n_iter=3,
+            engine="scipy",
+            row_weights=row_weights,
+        )
+        assert np.isfinite(result.U).all()
+        assert np.isfinite(result.V).all()
+        assert np.all(result.U[3] == 0.0)
+
+    def test_zero_column_weights(self):
+        column_weights = np.ones(5)
+        column_weights[1] = 0.0
+        result = svd.compute_svd(
+            X=self.X,
+            n_components=2,
+            n_iter=3,
+            engine="scipy",
+            column_weights=column_weights,
+        )
+        assert np.isfinite(result.U).all()
+        assert np.isfinite(result.V).all()
+        assert np.all(result.V[:, 1] == 0.0)
+
+
 @pytest.mark.parametrize("engine", ["fbpca", "sklearn"])
 class TestRandomState:
     """random_state must produce reproducible SVDs regardless of the global

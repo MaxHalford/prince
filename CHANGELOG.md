@@ -6,6 +6,10 @@
 
 - `PCA.plot()` and `FAMD.plot()` now take a `show_row_ellipses` parameter. This draws a shaded ellipse around each group of rows set by `color_rows_by`, sized to cover about 95% of the group's rows. `show_row_group_means` also marks the mean of each group. See [#207](https://github.com/MaxHalford/prince/issues/207).
 
+### Bug fixes
+
+- Passing a zero `column_weight` to `PCA.fit` no longer pollutes `row_coordinates` (and every other output derived from `V`) with `NaN`. The column-weight unscaling in `svd.compute_svd` now guards against zeros, mirroring the existing row-weight guard.
+
 ## 0.23.1 — 2026-10-28
 
 ### Bug fixes

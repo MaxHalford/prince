@@ -86,6 +86,12 @@ def compute_svd(
             where=sqrt_row_weights != 0,
         )
     if column_weights is not None:
-        V = V / np.sqrt(column_weights)
+        sqrt_column_weights = np.sqrt(column_weights)[np.newaxis, :]
+        V = np.divide(
+            V,
+            sqrt_column_weights,
+            out=np.zeros_like(V),
+            where=sqrt_column_weights != 0,
+        )
 
     return SVD(U, s, V)
