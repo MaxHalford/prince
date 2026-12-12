@@ -165,8 +165,7 @@ class MCA(ca.CA, sklearn.base.TransformerMixin):
             return 100 * lambda_adj[:n] / lambda_t
         # Benzécri correction
         if self.correction == "benzecri":
-            eigenvalues = self.eigenvalues_
-            return 100 * eigenvalues / eigenvalues.sum()
+            return 100 * self.eigenvalues_ / self._benzecri_total_inertia_
         # Greenacre correction
         if self.correction == "greenacre":
             benzecris = self.eigenvalues_
@@ -263,17 +262,29 @@ class MCA(ca.CA, sklearn.base.TransformerMixin):
 
         super().fit(one_hot)
 
-        if self.correction == "greenacre" and self.one_hot_columns_to_drop is None:
-            # Greenacre's adjusted total inertia needs the sum of the squares of all the
-            # principal inertias, not only of the n_components that were computed. That
-            # sum is the squared Frobenius norm of either Gram matrix (SᵀS or SSᵀ), S
-            # being the standardised residuals. Use whichever Gram matrix is smaller.
+        if self.correction == "benzecri" or (
+            self.correction == "greenacre" and self.one_hot_columns_to_drop is None
+        ):
+            # Both corrections need all the principal inertias, not only the
+            # n_components that were computed. They are the eigenvalues of either Gram
+            # matrix (SᵀS or SSᵀ), S being the standardised residuals. Use whichever Gram
+            # matrix is smaller.
             r = self.row_masses_.to_numpy()
             c = self.col_masses_.to_numpy()
             P = ca._to_correspondence_matrix(one_hot_dense)
             S = ca._standardized_residuals(P, r, c)
             gram = ca._smallest_gram_matrix(S)
-            self._sum_squared_eigenvalues_ = np.einsum("ij,ij->", gram, gram)
+            if self.correction == "greenacre":
+                # Greenacre's adjusted total inertia needs the sum of the squares of all
+                # the principal inertias, which is the squared Frobenius norm of gram.
+                self._sum_squared_eigenvalues_ = np.einsum("ij,ij->", gram, gram)
+            else:
+                # Benzécri's percentages divide by the sum of the adjusted inertias of
+                # all the dimensions whose principal inertia exceeds 1 / K.
+                K = self.K_
+                all_eigenvalues = np.linalg.eigvalsh(gram)
+                above = all_eigenvalues[all_eigenvalues > 1 / K]
+                self._benzecri_total_inertia_ = np.sum((K / (K - 1) * (above - 1 / K)) ** 2)
 
         return self
 

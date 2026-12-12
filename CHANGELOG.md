@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Bug fixes
+
+- `MCA(correction="benzecri").percentage_of_variance_` now divides by the sum of the Benzécri-adjusted inertias of all the dimensions, not only of the `n_components` that were computed. Before, the percentages always summed to 100%, e.g. `n_components=1` gave 100% for the first dimension.
+
 ## 0.24.0 — 2026-12-01
 
 ### New features

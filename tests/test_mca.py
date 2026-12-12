@@ -339,6 +339,23 @@ def test_greenacre_percentages_with_few_components():
         )
 
 
+def test_benzecri_percentages_with_few_components():
+    """Benzécri percentages don't depend on how many components are computed.
+
+    They divide each adjusted inertia by the sum of the adjusted inertias of all the
+    dimensions, not only of the computed components, otherwise they always sum to 100%.
+    """
+    wines = prince.datasets.load_burgundy_wines().drop(columns=["Oak type"], level=0)
+    wines.columns = [f"{a}_{b}" for a, b in wines.columns]
+
+    full = prince.MCA(n_components=4, correction="benzecri").fit(wines)
+    for n_components in (1, 2):
+        mca = prince.MCA(n_components=n_components, correction="benzecri").fit(wines)
+        np.testing.assert_allclose(
+            mca.percentage_of_variance_, full.percentage_of_variance_[:n_components]
+        )
+
+
 def test_subset_greenacre_matches_ca_mjca():
     """Subset-MCA Greenacre correction matches R's ``ca::mjca(lambda='adjusted', subsetcat=...)``.
 
