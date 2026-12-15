@@ -36,9 +36,9 @@ class GPA(base.BaseEstimator, base.TransformerMixin):
     scale
         Whether to compute transformations with a scale component.
     copy
-        Whether to copy data or perform the computations inplace. If False, data passed to fit are
-        overwritten and running fit(X).transform(X) will not yield the expected results,
-        use fit_transform(X) instead.
+        Whether to copy data or perform the computations in place. If False, floating-point
+        arrays are overwritten. Use fit_transform(X) instead of fit(X).transform(X) in this case.
+        Integer and boolean arrays always require a floating-point copy.
     check_input
         Whether to check the consistency of the inputs.
     random_state
@@ -123,9 +123,12 @@ class GPA(base.BaseEstimator, base.TransformerMixin):
         if self.check_input:
             self._check_input(X)
 
-        # Copy data
-        if self.copy:
-            X = np.array(X, copy=True)
+        # Writing aligned coordinates back into an integer array loses the fractional part.
+        X = np.asarray(X)
+        if X.dtype.kind in "biu":
+            X = X.astype(float)
+        elif self.copy:
+            X = X.copy()
 
         # scikit-learn SLEP010
         n_shapes, n_points, n_dim = X.shape

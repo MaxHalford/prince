@@ -4,6 +4,7 @@ import unittest
 
 import numpy as np
 import pandas as pd
+import pytest
 
 import prince
 
@@ -124,3 +125,21 @@ class TestGPA(unittest.TestCase):
         aligned_shapes = gpa.fit_transform(shapes)
         da.values = aligned_shapes
         da.to_unstacked_dataset("xy").to_dataframe().reset_index()
+
+
+@pytest.mark.parametrize("copy", [True, False])
+@pytest.mark.parametrize("scale", [True, False])
+def test_integer_coordinates(copy, scale):
+    triangle = np.array([[0, 0], [3, 0], [0, 2]])
+    shapes = np.stack([triangle, triangle + [7, 2]])
+    original = shapes.copy()
+    gpa = prince.GPA(init="mean", scale=scale, copy=copy)
+
+    aligned = gpa.fit_transform(shapes)
+
+    expected = triangle - triangle.mean(axis=0)
+    if scale:
+        expected /= np.linalg.norm(expected)
+    np.testing.assert_allclose(aligned, np.stack([expected, expected]), atol=1e-12)
+    np.testing.assert_allclose(gpa.reference_shape, expected, atol=1e-12)
+    np.testing.assert_array_equal(shapes, original)
