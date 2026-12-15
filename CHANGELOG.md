@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Bug fixes
+
+- `GPA.fit_transform` and `GPA.fit` now keep fractional coordinates when aligning shapes supplied as integer or boolean arrays, including with `copy=False`.
+
 ## 0.24.0 — 2026-12-01
 
 ### New features
