@@ -206,7 +206,7 @@ class PCA(
         if not np.isfinite(sample_weight).all() or (sample_weight < 0).any():
             raise ValueError("sample_weight must contain only finite, non-negative values")
         if sample_weight.sum() == 0:
-            raise ValueError("sample_weight must sum to a positive value")
+            raise ValueError("sample_weight must not be all zero; it must sum to a positive value")
         sample_weight = sample_weight / sample_weight.sum()
         column_weight = (
             np.ones(len(active_variables), dtype=np.float64)
