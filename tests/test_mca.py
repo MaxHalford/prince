@@ -450,3 +450,51 @@ def test_duplicate_row_labels():
             getattr(mca_dup, method)(duplicated).to_numpy(),
             getattr(mca, method)(dataset).to_numpy(),
         )
+
+
+def test_rows_with_only_unknown_categories_raise():
+    """Rows whose categories were all unseen during fit raise instead of returning NaN."""
+    train = pd.DataFrame({"c": ["a", "b"] * 10, "d": ["x", "y", "y", "x"] * 5})
+    mca = prince.MCA(n_components=2).fit(train)
+
+    unseen = pd.DataFrame({"c": ["a", "z", "b"], "d": ["x", "w", "x"]})
+    for method in ("transform", "row_coordinates", "row_cosine_similarities"):
+        with pytest.raises(ValueError, match="Found unknown categories in rows \\[1\\]"):
+            getattr(mca, method)(unseen)
+
+    partially_unseen = pd.DataFrame({"c": ["a", "z"], "d": ["x", "x"]})
+    assert not mca.transform(partially_unseen).isna().any().any()
+
+
+def test_supplementary_variable_columns_are_not_rejected():
+    """Column methods project new variables, whose categories are all unseen during fit."""
+    train = pd.DataFrame({"c": ["a", "b"] * 10, "d": ["x", "y", "y", "x"] * 5})
+    mca = prince.MCA(n_components=2).fit(train)
+
+    supplementary = pd.DataFrame({"e": ["p", "q", "q", "q", "p"] * 4})
+    assert {"e__p", "e__q"} <= set(mca.column_coordinates(supplementary).index)
+    assert {"e__p", "e__q"} <= set(mca.column_cosine_similarities(supplementary).index)
+
+
+def test_rows_of_dropped_categories_are_not_reported_as_unseen():
+    """With one_hot_columns_to_drop, categories that were seen but dropped are not unknown."""
+    train = pd.DataFrame({"c": ["a", "b", "c"] * 7, "d": ["y", "x", "y"] * 7})
+    mca = prince.MCA(n_components=2, one_hot_columns_to_drop=["c__a", "d__x"]).fit(train)
+
+    dropped_only = pd.DataFrame({"c": ["a", "b"], "d": ["x", "y"]})
+    mca.transform(dropped_only)
+
+    with pytest.raises(ValueError, match="Found unknown categories in rows \\[1\\]"):
+        mca.transform(pd.DataFrame({"c": ["a", "z"], "d": ["x", "w"]}))
+
+
+@pytest.mark.parametrize("container", [list, tuple, np.array, pd.Index])
+def test_one_hot_columns_to_drop_container_types(container):
+    train = pd.DataFrame({"c": ["a", "b", "c"] * 7, "d": ["y", "x", "y"] * 7})
+    to_drop = container(["c__a", "d__x"])
+    mca = prince.MCA(n_components=2, one_hot_columns_to_drop=to_drop).fit(train)
+
+    mca.transform(pd.DataFrame({"c": ["a", "b"], "d": ["x", "y"]}))
+
+    with pytest.raises(ValueError, match="Found unknown categories in rows \\[1\\]"):
+        mca.transform(pd.DataFrame({"c": ["a", "z"], "d": ["x", "w"]}))
