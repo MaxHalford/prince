@@ -82,6 +82,13 @@ class TestSVD:
         assert_allclose_to_factominer(np.abs(F), np.abs(P))
 
 
+@pytest.mark.skipif(not svd.FBPCA_INSTALLED, reason="fbpca is not installed")
+def test_fbpca_preserves_column_means():
+    X = np.array([[1.0, 0.0], [1.0, 1.0], [1.0, 2.0]])
+    result = svd.compute_svd(X, n_components=2, n_iter=3, engine="fbpca", random_state=42)
+    np.testing.assert_allclose((result.U * result.s) @ result.V, X, atol=1e-14)
+
+
 def test_zero_row_weights():
     """Zero row weights are permitted (PCA's input validation only requires
     finite, non-negative weights), so the unscaled U/V must stay finite
