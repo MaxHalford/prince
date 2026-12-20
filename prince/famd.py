@@ -36,6 +36,11 @@ class FAMD(pca.PCA):
         columns are ``set(num_cols_) - set(num_scaler_.feature_names_in_)``.
     one_hot_columns_ : list of str
         One-hot encoded modality names for the active categoricals.
+    proportions_ : pd.Series
+        Proportion of the training rows in each modality of
+        ``one_hot_columns_``. ``row_coordinates`` and ``transform`` use it to code
+        the modalities, so the coordinates of a row do not depend on the other
+        rows passed to them.
     categories_ : dict[str, ndarray]
         Maps each active categorical column to its observed categories.
     column_coordinates_ : pd.DataFrame
@@ -157,6 +162,7 @@ class FAMD(pca.PCA):
 
         X_cat_oh, X_cat_oh_norm = _mca_code(X[active_cat])
         self.one_hot_columns_ = X_cat_oh.columns.tolist()
+        self.proportions_ = X_cat_oh.mean(axis="rows")
         self.categories_ = {col: X[col].astype(str).unique() for col in active_cat}
 
         Z_parts = [X_num, X_cat_oh_norm]
@@ -193,12 +199,10 @@ class FAMD(pca.PCA):
                     raise ValueError(
                         f"Found unknown categories {unknown} in column '{col}' during transform."
                     )
-        # Recompute proportions from the input (matches the historical FAMD
-        # transform behavior — kept for backward compatibility with #169 doctest).
         X_cat_oh = pd.get_dummies(X_cat.astype(str), dtype=float).reindex(
             columns=self.one_hot_columns_, fill_value=0
         )
-        p = X_cat_oh.mean(axis="rows")
+        p = self.proportions_
         X_cat_norm = X_cat_oh.sub(p, axis="columns").div(np.sqrt(p), axis="columns")
 
         Z = pd.concat([X_num, X_cat_norm], axis=1).fillna(0.0)

@@ -425,14 +425,25 @@ def test_issue_169():
 
     >>> famd.transform(df[0:2])
     component         0         1
-    0         -0.980918 -0.946497
-    1          0.034421  0.946497
+    0         -1.505452 -0.931025
+    1         -0.387542  1.387410
 
     >>> famd.transform(df[3:]).round(6)
-    component         0    1
-    3         -0.752726  0.0
+    component         0         1
+    3         -1.505452 -0.931025
 
     """
+
+
+def test_transform_does_not_depend_on_other_rows():
+    """Coordinates of a row are the same for any subset of rows passed to transform."""
+    import prince
+
+    df = prince.datasets.load_beers().head(200)
+    famd = prince.FAMD(n_components=5, engine="scipy").fit(df)
+    expected = famd.transform(df)
+    pd.testing.assert_frame_equal(famd.transform(df.head(10)), expected.head(10))
+    pd.testing.assert_frame_equal(famd.transform(df.iloc[[3]]), expected.iloc[[3]])
 
 
 def test_categorical_columns_explicit():
