@@ -304,6 +304,12 @@ def test_sklearn_estimator_compatibility(estimator, check):
     check(estimator)
 
 
+def test_all_zero_sample_weight_error_message():
+    X = prince.datasets.load_decathlon().iloc[:, :10]
+    with pytest.raises(ValueError, match=r"(.*weight.*zero.*)|(.*zero.*weight.*)"):
+        prince.PCA(n_components=2).fit(X, sample_weight=np.zeros(len(X)))
+
+
 @pytest.mark.parametrize(
     "container",
     [

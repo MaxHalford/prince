@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Bug fixes
+
+- The error raised by `PCA.fit` when `sample_weight` is all zero now mentions "zero" and "weight", so `check_estimator(PCA())` passes on scikit-learn 1.9 and later.
+
 ## 0.24.0 — 2026-12-01
 
 ### New features
