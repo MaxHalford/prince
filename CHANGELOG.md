@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Bug fixes
+
+- The `fbpca` engine now decomposes the input without centering it again. This fixes incorrect eigenvalues for uncentered PCA, weighted PCA and correspondence analysis.
+
 ## 0.24.0 — 2026-12-01
 
 ### New features

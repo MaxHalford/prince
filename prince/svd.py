@@ -45,7 +45,8 @@ def compute_svd(
             if random_state is not None:
                 state = np.random.get_state()
                 np.random.seed(random_state)
-            U, s, V = fbpca.pca(X, k=n_components, n_iter=n_iter)
+            # Callers handle centering before any row or column weighting.
+            U, s, V = fbpca.pca(X, k=n_components, n_iter=n_iter, raw=True)
             if state is not None:
                 np.random.set_state(state)
         else:
