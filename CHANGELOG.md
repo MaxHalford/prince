@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Bug fixes
+
+- `FAMD.transform()` and `FAMD.row_coordinates()` now code the categorical modalities with the proportions seen in `fit` (new attribute `proportions_`). Before, they used the proportions of the rows passed in, so the coordinates of a row changed with the other rows in the input, and a single row lost its categorical part. Coordinates of the full training table do not change. Rows transformed without the full training table get new coordinates.
+
 ## 0.24.0 — 2026-12-01
 
 ### New features
