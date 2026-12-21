@@ -89,13 +89,26 @@ class MCA(ca.CA, sklearn.base.TransformerMixin):
             return pd.get_dummies(X, columns=X.columns, prefix_sep=self.one_hot_prefix_sep)
         return X
 
-    def _prepare(self, X):
+    def _prepare(self, X, check_rows=False):
         """One-hot encode the input if needed, and align columns with the fitted indicator matrix."""
         X = self._one_hot(X)
+        encoded = X
         if self.one_hot and self.one_hot_columns_to_drop is not None:
             X = X.drop(columns=self.one_hot_columns_to_drop, errors="ignore")
         if (one_hot_columns_ := getattr(self, "one_hot_columns_", None)) is not None:
             X = X.reindex(columns=one_hot_columns_.union(X.columns), fill_value=False)
+            if check_rows and self.one_hot and len(X):
+                dropped = self.one_hot_columns_to_drop
+                fitted = one_hot_columns_.union([] if dropped is None else list(dropped))
+                empty = (
+                    encoded.reindex(columns=fitted, fill_value=False).to_numpy().sum(axis=1) == 0
+                )
+                if empty.any():
+                    raise ValueError(
+                        f"Found unknown categories in rows {X.index[empty].tolist()} during "
+                        "transform: none of their categories were seen during fit "
+                        "(or all their values are missing)."
+                    )
         return X
 
     @utils.check_is_fitted
@@ -282,14 +295,14 @@ class MCA(ca.CA, sklearn.base.TransformerMixin):
     @override
     def row_coordinates(self, X):
         """Row principal coordinates in the MCA space."""
-        return super().row_coordinates(self._prepare(X))
+        return super().row_coordinates(self._prepare(X, check_rows=True))
 
     @utils.check_is_dataframe_input
     @utils.check_is_fitted
     @override
     def row_cosine_similarities(self, X):
         """Squared cosine similarities (cos2) of each row on each component."""
-        oh = self._prepare(X)
+        oh = self._prepare(X, check_rows=True)
         return super()._row_cosine_similarities(X=oh, F=super().row_coordinates(oh))
 
     @utils.check_is_dataframe_input

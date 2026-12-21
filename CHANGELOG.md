@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Bug fixes
+
+- `MCA.transform` (and `row_coordinates`) now raises a `ValueError` for rows whose categories were all unseen during `fit`. It used to return `NaN` rows. Rows with only some unseen categories, and rows made only of `one_hot_columns_to_drop` categories, are unchanged.
+
 ## 0.24.0 — 2026-12-01
 
 ### New features
