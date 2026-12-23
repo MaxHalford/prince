@@ -86,7 +86,10 @@ class MCA(ca.CA, sklearn.base.TransformerMixin):
 
     def _one_hot(self, X):
         if self.one_hot:
-            return pd.get_dummies(X, columns=X.columns, prefix_sep=self.one_hot_prefix_sep)
+            one_hot = pd.get_dummies(X, columns=X.columns, prefix_sep=self.one_hot_prefix_sep)
+            # A categorical column may declare categories it doesn't contain. They have
+            # no observation, so they are left out, as they are in ``fit``.
+            return one_hot.loc[:, one_hot.any(axis=0).to_numpy()]
         return X
 
     def _prepare(self, X):
@@ -211,7 +214,12 @@ class MCA(ca.CA, sklearn.base.TransformerMixin):
         # so sklearn's ``check_array`` sees one block instead of iterating over J
         # per-column ExtensionArrays.
         if self.one_hot:
-            categories_per_col = [pd.Categorical(X[c]) for c in X.columns]
+            # A categorical column may declare categories it doesn't contain (for
+            # instance after filtering rows). They would be empty indicator columns
+            # with a mass of zero, so they are left out.
+            categories_per_col = [
+                pd.Categorical(X[c]).remove_unused_categories() for c in X.columns
+            ]
             n_levels = np.array([len(c.categories) for c in categories_per_col])
             offsets = np.concatenate(([0], np.cumsum(n_levels)[:-1]))
             J_full = int(n_levels.sum())
