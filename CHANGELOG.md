@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Bug fixes
+
+- `MCA.fit` no longer fails with `ValueError: Input contains NaN` when a categorical column declares categories it doesn't contain, as happens after filtering rows of a dataframe with `category` columns. Unobserved categories are now ignored.
+
 ## 0.24.0 — 2026-12-01
 
 ### New features

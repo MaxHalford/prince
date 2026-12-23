@@ -239,6 +239,44 @@ def test_type_doesnt_matter():
         np.testing.assert_allclose(outputs[i], outputs[i + 1])
 
 
+def test_unobserved_categories():
+    """Categories that a categorical column declares but never contains are ignored.
+
+    Filtering a dataframe leaves the dropped levels in the dtype of its categorical
+    columns. Such a level has no observation, so the fit has to be the same as on the
+    plain string columns.
+    """
+    dataset = pd.DataFrame(
+        {
+            "a": list("xxyyzzxyxy"),
+            "b": list("ppqqpqqppq"),
+            "c": list("uvuvvuuvvv"),
+        }
+    ).astype("category")
+    subset = dataset[dataset["a"] != "z"]
+    assert subset["a"].cat.categories.tolist() == ["x", "y", "z"]
+    as_str = subset.astype(str)
+
+    for params in ({}, {"correction": "greenacre", "one_hot_columns_to_drop": ["b__q"]}):
+        mca = prince.MCA(n_components=2, engine="scipy", **params).fit(subset)
+        expected = prince.MCA(n_components=2, engine="scipy", **params).fit(as_str)
+
+        assert mca.one_hot_columns_.tolist() == expected.one_hot_columns_.tolist()
+        assert mca.J_ == expected.J_
+        np.testing.assert_allclose(mca.eigenvalues_, expected.eigenvalues_)
+        np.testing.assert_allclose(mca.percentage_of_variance_, expected.percentage_of_variance_)
+        for method in (
+            "row_coordinates",
+            "row_cosine_similarities",
+            "column_coordinates",
+            "column_cosine_similarities",
+        ):
+            actual = getattr(mca, method)(subset)
+            desired = getattr(expected, method)(as_str)
+            assert actual.index.tolist() == desired.index.tolist()
+            np.testing.assert_allclose(actual.to_numpy(), desired.to_numpy())
+
+
 issue_161_data = """
 ,category,userid,location,applicationname,browser\n
 0,Portal Login,a@b.com,"San Jose, CA, United States",A,Chrome\n
