@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Bug fixes
+
+- Fitting an `MFA` again no longer reuses the groups of the previous fit. Supplementary groups stayed supplementary when the new fit had none, which changed the eigenvalues and coordinates.
+
 ## 0.24.0 — 2026-12-01
 
 ### New features

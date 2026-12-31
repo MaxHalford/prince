@@ -474,3 +474,21 @@ def test_fit_transform_with_groups():
     expected = prince.MFA(n_components=2).fit(X, groups=groups).transform(X)
     actual = prince.MFA(n_components=2).fit_transform(X, groups=groups)
     np.testing.assert_allclose(actual.abs(), expected.abs())
+
+
+def test_refit_without_supplementary_groups():
+    """Refitting should not carry over the groups of the previous fit."""
+    X = pd.DataFrame(np.random.default_rng(0).normal(size=(20, 6)), columns=list("abcdef"))
+    groups = {"first": ["a", "b"], "second": ["c", "d"], "third": ["e", "f"]}
+
+    mfa = prince.MFA(n_components=2, engine="scipy")
+    mfa.fit(X, groups=groups, supplementary_groups=["third"])
+    mfa.fit(X, groups=groups)
+    expected = prince.MFA(n_components=2, engine="scipy").fit(X, groups=groups)
+    np.testing.assert_allclose(mfa.eigenvalues_, expected.eigenvalues_)
+    pd.testing.assert_frame_equal(mfa.group_contributions_, expected.group_contributions_)
+
+    # The per-group analyses should only be those of the last fit
+    del groups["third"]
+    mfa.fit(X, groups=groups)
+    assert set(mfa) == {"first", "second"}
