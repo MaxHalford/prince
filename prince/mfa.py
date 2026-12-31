@@ -64,7 +64,11 @@ class MFA(pca.PCA, collections.UserDict[Any, Any]):
             for group in supplementary_groups:
                 if group not in self.groups_:
                     raise ValueError(f"Supplementary group '{group}' is not in the groups")
-            self.supplementary_groups_ = supplementary_groups
+        # Always reset the state of a previous fit, so that refitting doesn't reuse its groups
+        self.supplementary_groups_ = (
+            supplementary_groups if supplementary_groups is not None else []
+        )
+        self.clear()
 
         # Check group types are consistent
         self.group_types_ = {}
